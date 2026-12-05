@@ -178,3 +178,30 @@ e podcasts — tudo isso precisaria de backend e catálogo próprio.
   `onended` ignora o áudio silencioso.
 - Busca no servidor desiste em 8s e cai pro Piped, pra tela inicial não
   ficar em "Carregando…" quando o Render está dormindo.
+
+## v9 — Começa a tocar na hora, não espera a lista de fontes (05/12/2026, madrugada)
+- Reteste da v8 (02:01-02:08): faixa certa tocando (bug da 2ª música
+  corrigido), mas ainda demorava ~2 min: uma música tocou via YouTube
+  (0:21/2:38) só depois de esperar o servidor e 2 anúncios pré-roll.
+- Causa: `play()` esperava `Api.audioUrls()` montar a lista completa
+  (Piped 4 instâncias + Invidious, até ~40s) ANTES de pôr o áudio pra
+  tocar; e o evento `onplay` cancelava o timer de 12s assim que o
+  navegador começava a carregar (buffering), mesmo sem som nenhum.
+- Correção: o servidor é tentado imediatamente (sem esperar a lista);
+  Piped/Invidious chegam em segundo plano como reserva; o timer de 12s
+  só é cancelado quando há `loadedmetadata` ou `currentTime > 0`
+  (som de verdade). Troca de faixa zera o cronômetro (não herda 0:41).
+- Limite que continua: o YouTube embed toca anúncios pré-roll antes
+  da música; não há como tirar isso sem uma fonte de áudio direta.
+
+## v10 — Timer de 6s + servidor falha rápido (05/12/2026, madrugada)
+- Reteste da v9 (02:09-02:17): v9 no ar, faixa certa, mas "Sozinha no
+  Quarto Escuro" não tocou e foi pulada; outra música tocou via YouTube
+  depois de ~53s; a faixa seguinte tocou via Invidious mp4 (2:29).
+- Teste direto: o áudio Invidious dessa música EXISTE e baixa (206,
+  audio/mp4 131kbps) — o problema é o tempo: cada fonte travada custava
+  12s, e o /stream do servidor nem responde (timeout sem bytes).
+- Correção: timer de troca de fonte 12s -> 6s (fonte boa carrega em
+  <2s); servidor tenta 1 cliente só, 12s, e falha rápido em vez de
+  travar o player por 60s. O Piped continua morto pra áudio
+  (LOGIN_REQUIRED), fica só como reserva.

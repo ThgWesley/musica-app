@@ -1,4 +1,4 @@
-const CACHE_NAME = 'musica-v8'; // subiu de v2 -> força atualizar quem já instalou a v2
+const CACHE_NAME = 'musica-v10'; // subiu de v2 -> força atualizar quem já instalou a v2
 const IMG_CACHE = 'musica-img-v1';
 const ASSETS = [
     './',

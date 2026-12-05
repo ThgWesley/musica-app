@@ -1,0 +1,29 @@
+{
+  "background_color": "#121212",
+  "categories": [
+    "music",
+    "entertainment"
+  ],
+  "description": "Streaming de músicas estilo Spotify",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "Música",
+  "orientation": "portrait-primary",
+  "scope": "./",
+  "short_name": "Música",
+  "start_url": "./index.html",
+  "theme_color": "#121212"
+}

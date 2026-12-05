@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Música</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="stylesheet" href="css/style.css">
+    <meta name="theme-color" content="#121212">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="description" content="Streaming de músicas estilo Spotify">
+</head>
+<body>
+    <header><span class="logo">♪</span><h1>Música</h1></header>
+    <main id="v"></main>
+    <section id="dt" hidden></section>
+    <section id="pk" hidden></section>
+
+    <!-- Mini player: só capa, título, curtir e play. Tocar nele abre o player grande. -->
+    <div id="mp" hidden>
+        <div id="mpinfo">
+            <img id="mi" alt="">
+            <div><b id="mt"></b><small id="ms"></small></div>
+            <button id="hr" aria-label="Salvar música">♡</button>
+            <button id="pp" aria-label="Tocar ou pausar"></button>
+        </div>
+        <div id="mpbarwrap"><div id="mpbar"></div></div>
+    </div>
+
+    <!-- Player em tela cheia -->
+    <section id="fp" hidden>
+        <div class="fp-top"><button id="fpclose" aria-label="Fechar">⌄</button><small id="fpfrom">Tocando agora</small><button id="fq" aria-label="Fila">☰</button></div>
+        <img id="fpi" alt="">
+        <h2 id="fpt"></h2>
+        <p id="fps"></p>
+        <small id="fpdebug"></small>
+        <div class="fp-actions"><button id="fhr" aria-label="Salvar música">♡</button><button id="fdl" aria-label="Baixar">⬇</button></div>
+        <input type="range" id="fsk" min="0" max="1000" value="0" aria-label="Progresso da música">
+        <div class="tm"><span id="fct">0:00</span><span id="ftt">0:00</span></div>
+        <div class="fp-ctrl">
+            <button id="fsh" aria-label="Aleatório"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+            <button id="fpv" aria-label="Anterior"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M6 6h2v12H6zM20 6v12L9 12z"/></svg></button>
+            <button id="fpp" aria-label="Tocar ou pausar"></button>
+            <button id="fnx" aria-label="Próxima"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><path d="M16 6h2v12h-2zM4 6v12l11-6z"/></svg></button>
+            <button id="frp" aria-label="Repetir"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 014-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 01-4 4H3"/></svg><small></small></button>
+        </div>
+        <div id="fqueue"></div>
+    </section>
+
+    <div id="toast" hidden role="status"></div>
+
+    <nav>
+        <button data-t="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3l9-8z"/></svg>Início</button>
+        <button data-t="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Buscar</button>
+        <button data-t="lib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h2v16H4zM8 4h2v16H8zM12 4h6v4h-6zM12 10h6v4h-6zM12 16h6v4h-6z"/></svg>Sua Biblioteca</button>
+    </nav>
+
+    <audio id="a" preload="auto" playsinline></audio>
+    <div id="ytwrap"><div id="ytplayer"></div></div>
+    <input type="range" id="sk" min="0" max="1000" value="0" aria-label="Progresso" hidden>
+    <span id="ct" hidden>0:00</span><span id="tt" hidden>0:00</span>
+
+    <script src="js/storage.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/offline.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

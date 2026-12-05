@@ -1,0 +1,167 @@
+# Música — o que foi melhorado
+
+Versão melhorada a partir do `Musica-App_0_p04u.zip` original. Mesma estrutura
+(sem build, sem framework), então é só substituir os arquivos e testar.
+
+## Bugs corrigidos (os que quebravam de verdade)
+
+1. **Biblioteca travava / `Store.get()` devolvia `null`** — `js/storage.js`
+   `isSaved()`, `addHistory()` e a Biblioteca chamavam `.some()` / `.filter()`
+   num valor nulo quando a chave não existia. Agora `get()` sempre devolve
+   o fallback (array vazio) e `set()` não quebra se a quota estourar.
+   Também passei a comparar `id + type` ao salvar, pra uma música e um álbum
+   com o mesmo id não se confundirem.
+
+2. **Vazamento de memória em `UI.L`** — `js/ui.js`
+   Cada render empurrava um array novo em `L` e nunca limpava. Depois de
+   navegar bastante eram centenas de listas guardadas. Agora cada tela chama
+   `resetLists()` antes de renderizar. Clique também verifica se o item existe.
+
+3. **Busca só funcionava ao sair do campo** — `js/ui.js`
+   Era `onchange`. Agora é busca ao digitar, com debounce de 400 ms, mínimo
+   de 2 letras, e proteção contra resposta antiga: se você digita "ana" e
+   depois "anavitória", a resposta de "ana" que chegar atrasada é descartada.
+
+4. **API travava até 36 s** — `js/api.js`
+   Timeout de 9 s × 4 instâncias. Baixei pra 6 s por instância.
+   `browse()` de álbum/artista também foi arrumado: id de canal pode vir
+   como `/@nome`, e álbuns sem `relatedStreams` agora tentam `items`.
+
+5. **Player parava no fim da fila sem avisar / erro silencioso** — `js/player.js`
+   `A.play().catch(() => {})` engolia o erro. Agora mostra um aviso (toast),
+   tenta a próxima faixa quando o áudio falha, e o fim da fila pausa
+   de verdade em vez de ficar travado.
+
+6. **`esc()` não escapava aspas simples** — `js/storage.js`
+
+## Novidades
+
+- **Aleatório (🔀) e Repetir (🔁 / 🔂)** no mini-player, com estado visual.
+- **Tempo atual / total (0:00 / 3:24)** no mini-player.
+- **Voltar: se já tocou mais de 3 s, volta pro início** (padrão Spotify/YouTube Music).
+- **Fila volta ao reabrir o app** — a última música aparece no mini-player,
+  pausada, sem tocar sozinha. Salva em `localStorage` (`queue`).
+- **Pré-carregamento da próxima faixa** — troca de música sem espera.
+- **Cache da URL de áudio** em memória — não busca 2x a mesma música.
+- **Toast de aviso** (`#toast`) pra erros e pra ligar/desligar o aleatório.
+- **Service Worker v2** — capas do YouTube (`ytimg`) agora ficam em cache
+  (stale-while-revalidate); áudio e API continuam direto na rede.
+  Subi o `CACHE_NAME` pra `musica-v2` pra quem já instalou a v1 atualizar.
+- **Acessibilidade** — `aria-label` nos botões do player, foco visível,
+  Enter/Espaço funciona em tile e linha, `maximum-scale=1.0, user-scalable=no`
+  removido do viewport (bloqueava zoom de quem precisa).
+
+## O que NÃO mudei de propósito
+
+- Continua usando a API Piped, sem servidor próprio. Se uma instância cair,
+  o fallback continua tentando as outras.
+- Não coloquei download offline de música nem letras — isso exigiria outra
+  API e mudaria o escopo. Se quiser, é o próximo passo.
+
+## Como testar
+
+1. Suba a pasta num servidor local, ex.: `python3 -m http.server` dentro dela
+   (PWA/service worker não funciona abrindo o arquivo direto com `file://`).
+2. Abra no celular, instale como app.
+3. Teste: buscar digitando, abrir um álbum, tocar, apertar ⏮ com 5 s tocando,
+   ligar o aleatório, fechar e reabrir o app.
+
+## Próximos passos sugeridos (se quiser, eu faço)
+
+- Tela de fila ("a seguir") tocando no mini-player.
+- Volume / equalizador simples.
+- Página do artista com "top músicas" em vez de só `relatedStreams`.
+- Letras via API de letras (precisa escolher a fonte).
+
+## v3 — Funções estilo Spotify + offline
+
+- **Início com saudação** (Bom dia / Boa tarde / Boa noite), atalhos grandes
+  com curtidas e tocadas recentemente, e prateleira "Tocadas recentemente".
+- **Buscar por categorias**: Sertanejo, Funk, Pagode, Pop, Rock, MPB, Gospel,
+  Eletrônica, Forró e Rap — tocar numa categoria busca por ela.
+- **Biblioteca**: Músicas curtidas (♥), Downloads, suas playlists, e as abas
+  de antes (Músicas / Álbuns / Artistas / Playlists / Histórico).
+- **Criar playlists**: botão "＋ Criar playlist" na Biblioteca, ou o botão ＋
+  em qualquer música. Dá pra tocar a playlist inteira, baixar tudo e excluir.
+  Playlists ficam salvas no aparelho (LocalStorage, chave `playlists`).
+- **Fila ("A seguir")**: toque no mini-player (na capa/título, não nos
+  botões) pra ver a fila, tocar outra música dela e ajustar o **volume**.
+- **Artista**: foto redonda, botão Seguir/Seguindo.
+- **Salvar música offline**: botão ⬇ em cada faixa, ou "⬇ Baixar tudo" no
+  álbum/playlist. O áudio vai pro IndexedDB (`musica-offline`) e toca sem
+  internet — o player checa o download antes de pedir a URL online, e avisa
+  se você estiver offline sem o download.
+- **Limites honestos do offline**: o áudio vem da URL do Piped, que é
+  assinada e pode expirar, e alguns servidores bloqueiam o download por
+  CORS. Se uma música não baixar, o app avisa em vez de travar. No iOS o
+  espaço pra download é bem menor que no Android.
+
+O que o Spotify tem e aqui NÃO dá pra fazer sem servidor/conta própria:
+letras sincronizadas, recomendações por algoritmo, modo colaborativo,
+e podcasts — tudo isso precisaria de backend e catálogo próprio.
+
+## v4 — Áudio consertado + player em tela cheia (04/12/2026)
+
+**Causa do "Sem áudio disponível" (testada, não chutada):**
+- Busca do Piped funciona, mas `/streams/` de TODAS as instâncias Piped
+  testadas falha: kavin.rocks vazio, adminforge.de 410 Gone, leptons.xyz 502,
+  e api.piped.private.coffee devolve
+  `SignInConfirmNotBotException / LOGIN_REQUIRED: Sign in to confirm that
+  you're not a bot` — o YouTube bloqueou o acesso anônimo dessas instâncias.
+- Por isso NENHUMA faixa tocava, não era bug do player.
+- Correção em `js/api.js`: o Piped tenta primeiro; se voltar vazio, o app
+  busca o áudio no Invidious (`yt.chocolatemoo53.com/api/v1/videos/:id`,
+  `adaptiveFormats` áudio/mp4). Testado: devolve áudio 131 kbps e o arquivo
+  baixa de verdade (HTTP 206, audio/mp4).
+- Instâncias mortas removidas da lista. Se o Invidious também cair um dia,
+  é só trocar a URL em `Api.invidious` em `js/api.js`.
+- Se uma URL expirar no meio da música, o player limpa o cache daquela
+  faixa e pula pra próxima em vez de travar.
+
+**Player refeito:**
+- Mini-player limpo, estilo Spotify: só capa, título/artista, curtir e play
+  (botão branco redondo). Sem mais 6 botões apertados e sem laranja.
+  A barra de progresso é uma barrinha verde fina embaixo.
+- **Tocar no mini-player abre o player em tela cheia**: capa grande,
+  título, artista, curtir, baixar, barra de progresso com tempos,
+  aleatório / anterior / play grande / próximo / repetir, volume e a
+  fila ("A seguir") logo abaixo, com a música atual destacada em verde.
+- Ícones em SVG, sem emoji laranja. Aleatório/repetir ligado fica verde.
+
+## v5 — Áudio ainda falhava no celular + volume removido (05/12/2026)
+
+- **Volume removido** do player em tela cheia, como pedido. O volume agora
+  é o do próprio celular.
+- **Por que ainda não tocava, mesmo com o Invidious:** no meu teste (curl)
+  o áudio do Invidious baixa (206, audio/mp4). No WebView do Spck, o
+  `<audio>` deu erro de mídia ao carregar o googlevideo — o toast da foto
+  era o do `onerror`, não o de "sem URL". Ou seja: a URL existia, o
+  navegador do preview não conseguiu tocar.
+- **Correção:** o player agora tenta várias URLs em sequência antes de
+  pular a música: offline > Piped mp4 > Invidious mp4 > Invidious opus.
+  Se todas falharem no `<audio>`, usa o **player oficial do YouTube
+  (embed, `js/player.js` `playViaYouTube`)** — esse é o caminho que o
+  próprio YouTube libera, e deve tocar no WebView.
+- **Diagnóstico:** embaixo do nome do artista, no player grande, aparece
+  uma linha pequena com a fonte tentada e o código do erro
+  (ex.: `Erro 2 na fonte Invidious audio/mp4`). Se ainda falhar, manda
+  print dessa linha que eu sei exatamente onde travou.
+- **Importante ao testar:** o service worker agora é `musica-v5`. Substitui
+  TODOS os arquivos no Spck, fecha a prévia e abre de novo — se abrir a
+  versão em cache, continua com o código antigo.
+
+## v6 — Servidor yt-dlp (05/12/2026)
+- Novo projeto `musica-servidor.zip`: `server.py` (FastAPI), `Dockerfile`,
+  `render.yaml`, `README.md`. Testado localmente: busca "Resenha 011"
+  voltou resultados e `/stream?id=wK_FNUF65Ns` devolveu WebM 206 com Range.
+- O servidor proxya o áudio em vez de redirecionar: a URL do googlevideo
+  é amarrada ao IP de quem resolveu, e era por isso que a URL direta
+  falhava no celular.
+- No app, `js/api.js` ganhou `server: ''` — colar a URL do servidor ali
+  faz busca e áudio passarem por ele, com Piped/Invidious de reserva.
+
+## v7 — App aponta pro servidor live + servidor tenta vários clientes (05/12/2026)
+- `js/api.js`: `server: 'https://musica-servidor.onrender.com'`.
+- Servidor: se o cliente padrão do yt-dlp levar 403 (IP do Render
+  bloqueado), tenta android_vr, tv, ios, mweb, web_creator e android, e
+  usa `python -m yt_dlp` em vez do binário `yt-dlp`.

@@ -6,7 +6,7 @@
 const Player = {
     A: null, Q: [], I: 0, unlocked: false, shuffle: false, repeat: 0,
     SILENT: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',
-    _token: 0, _urls: [], _urlIdx: 0, _ytMode: false, _ytPlaying: false, _yt: null, _ytReady: false, _ytTimer: null, _ytId: null,
+    _token: 0, _urls: [], _urlIdx: 0, _loadTimer: null, _ytMode: false, _ytPlaying: false, _yt: null, _ytReady: false, _ytTimer: null, _ytId: null,
     ICON_PLAY: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
     ICON_PAUSE: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
 
@@ -22,8 +22,8 @@ const Player = {
     init: function() {
         const A = this.A = $('#a');
         A.volume = 1;
-        A.onended = () => this.step(1, true);
-        A.onplay = A.onpause = () => this.setPlayIcon();
+        A.onended = () => { if (A.src === this.SILENT) return; this.step(1, true); }; // o áudio silencioso de desbloqueio não pode avançar a faixa
+        A.onplay = A.onpause = () => { clearTimeout(this._loadTimer); this.setPlayIcon(); };
         A.ontimeupdate = () => {
             if (this._ytMode) return;
             const v = A.duration ? A.currentTime / A.duration * 1000 : 0;
@@ -32,7 +32,7 @@ const Player = {
             const fct = $('#fct'); if (fct) fct.textContent = this.fmt(A.currentTime);
             const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration);
         };
-        A.onloadedmetadata = () => { const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration); };
+        A.onloadedmetadata = () => { clearTimeout(this._loadTimer); const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration); };
         A.onerror = () => {
             if (!A.src || A.src === this.SILENT || A.src.startsWith('blob:')) return;
             const code = A.error ? A.error.code : '?';
@@ -117,7 +117,19 @@ const Player = {
         this.heart(); this.syncFull();
     },
 
+    armLoadTimer: function() {
+        clearTimeout(this._loadTimer);
+        this._loadTimer = setTimeout(() => {
+            if (this._ytMode) return;
+            if (this.A.readyState < 1) {
+                this.debug('Fonte demorou demais — tentando outra…');
+                this.tryNextUrl();
+            }
+        }, 12000);
+    },
+
     stopYT: function() {
+        clearTimeout(this._loadTimer);
         clearInterval(this._ytTimer); this._ytTimer = null;
         this._ytMode = false; this._ytPlaying = false;
         try { if (this._yt) this._yt.stopVideo(); } catch (e) {}
@@ -179,6 +191,7 @@ const Player = {
             Api.lastSource = u.source;
             this.debug('Tentando: ' + u.source);
             this.A.src = u.url;
+            this.armLoadTimer();
             this.A.play().catch(() => {});
             return;
         }
@@ -220,6 +233,7 @@ const Player = {
         Api.lastSource = this._urls[0].source;
         this.debug('Tentando: ' + this._urls[0].source);
         A.src = this._urls[0].url;
+        this.armLoadTimer();
         try { await A.play(); } catch (e) { /* onerror / tryNextUrl cuida */ }
         const nxt = this.Q[this.I + 1] || (this.repeat === 1 ? this.Q[0] : null);
         if (nxt && navigator.onLine) Api.audioUrls(nxt.id);

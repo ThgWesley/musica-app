@@ -52,7 +52,7 @@ const Api = {
         if (!q?.trim()) return [];
         if (this.server) {
             try {
-                const r = await fetch(this.server + '/search?q=' + encodeURIComponent(q.trim()) + '&limit=20', { signal: AbortSignal.timeout(20000) });
+                const r = await fetch(this.server + '/search?q=' + encodeURIComponent(q.trim()) + '&limit=20', { signal: AbortSignal.timeout(8000) });
                 if (r.ok) {
                     const j = await r.json();
                     return (j.items || []).map(i => ({ type: 'song', id: i.id, title: i.title, sub: i.artist || '', img: i.img }));

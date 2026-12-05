@@ -165,3 +165,16 @@ e podcasts — tudo isso precisaria de backend e catálogo próprio.
 - Servidor: se o cliente padrão do yt-dlp levar 403 (IP do Render
   bloqueado), tenta android_vr, tv, ios, mweb, web_creator e android, e
   usa `python -m yt_dlp` em vez do binário `yt-dlp`.
+
+## v8 — Não trava mais no servidor + não pula pra 2ª música (05/12/2026)
+- Teste no site (05/12, 01h49): busca e capas funcionam, mas tocar a 1ª
+  música travava em "Tentando: Servidor yt-dlp", 0:00/0:00, sem erro.
+- Causa do travamento: o /stream do servidor demora/falha e o player
+  esperava pra sempre, sem avançar pra outra fonte. Agora, se o áudio
+  não carregar em 12s, ele desiste e tenta Piped/Invidious/YouTube.
+  O servidor também falha mais rápido (20s por cliente, 3 clientes).
+- Causa do pulo pra 2ª música: o áudio silencioso usado pra desbloquear
+  o som terminava e disparava `onended`, avançando a faixa. Corrigido:
+  `onended` ignora o áudio silencioso.
+- Busca no servidor desiste em 8s e cai pro Piped, pra tela inicial não
+  ficar em "Carregando…" quando o Render está dormindo.

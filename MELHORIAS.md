@@ -219,3 +219,15 @@ e podcasts — tudo isso precisaria de backend e catálogo próprio.
 - Nota: o teste no navegador da nuvem usa IP de datacenter (mesmo
   problema do Render). No celular do Thiago, com IP residencial, o
   Invidious direto tem chance bem maior de funcionar sem anúncio.
+
+## v12 — YouTube falhar não pula mais a música (05/12/2026, madrugada)
+- Reteste da v11 (02:33-02:39): v11 no ar, 2ª música tocou com
+  progresso avançando (0:12 -> 0:37, total 2:38), mas "Sozinha no
+  Quarto Escuro" ainda pulou pra faixa seguinte, travada no YouTube.
+- Causa: o `onError` do player do YouTube chamava `step(1)` e
+  abandonava a faixa (alguns vídeos o YouTube não deixa embutir).
+  Agora, se o YouTube falhar, o player FICA na música, mostra
+  "O YouTube não deixou tocar essa música aqui" e deixa o usuário
+  escolher a próxima — não pula sozinho.
+- Teste direto: o vídeo é normal e embutível pelo oEmbed; o bloqueio
+  acontece só no player embutido, em alguns vídeos/IPs.

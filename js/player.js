@@ -23,7 +23,7 @@ const Player = {
         const A = this.A = $('#a');
         A.volume = 1;
         A.onended = () => { if (A.src === this.SILENT) return; this.step(1, true); }; // o áudio silencioso de desbloqueio não pode avançar a faixa
-        A.onplay = A.onpause = () => { clearTimeout(this._loadTimer); this.setPlayIcon(); };
+        A.onplay = A.onpause = () => this.setPlayIcon();
         A.ontimeupdate = () => {
             if (this._ytMode) return;
             const v = A.duration ? A.currentTime / A.duration * 1000 : 0;
@@ -33,6 +33,7 @@ const Player = {
             const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration);
         };
         A.onloadedmetadata = () => { clearTimeout(this._loadTimer); const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration); };
+        A.ontimeupdate = () => { if (A.currentTime > 0) clearTimeout(this._loadTimer); };
         A.onerror = () => {
             if (!A.src || A.src === this.SILENT || A.src.startsWith('blob:')) return;
             const code = A.error ? A.error.code : '?';
@@ -190,6 +191,7 @@ const Player = {
             const u = this._urls[this._urlIdx];
             Api.lastSource = u.source;
             this.debug('Tentando: ' + u.source);
+            try { this.A.currentTime = 0; } catch (e) {}
             this.A.src = u.url;
             this.armLoadTimer();
             this.A.play().catch(() => {});
@@ -223,11 +225,16 @@ const Player = {
             navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.sub, artwork: s.img ? [{ src: s.img }] : [] });
         const offline = await Offline.isDownloaded(s.id).catch(() => false);
         if (!navigator.onLine && !offline) { $('#ms').textContent = 'Sem internet — baixe a música pra ouvir offline'; this.setPlayIcon(); UI.toast('Você está offline e essa música não foi baixada'); return; }
-        // Lista de tentativas: offline primeiro, depois Piped/Invidious
+        // Zera o cronômetro da faixa anterior (não pode herdar 0:41 da música de antes)
+        try { A.pause(); } catch (e) {}
+        A.removeAttribute('src'); A.load();
+        const ct = $('#ct'), ftt = $('#ftt'); if (ct) ct.textContent = '0:00'; if (ftt) ftt.textContent = '0:00';
+        // Lista de tentativas: offline primeiro, depois servidor — SEM esperar
+        // Piped/Invidious (a lista deles leva até ~40s). Começa a tocar agora;
+        // as outras fontes chegam em segundo plano e viram reserva.
         this._urls = [];
         try { const blob = await Offline.getBlobUrl(s.id); if (blob) this._urls.push({ url: blob, source: 'Offline' }); } catch (e) {}
-        this._urls.push(...await Api.audioUrls(s.id));
-        if (token !== this._token || this.Q[this.I] !== s) return;
+        if (Api.server) this._urls.push({ url: Api.server + '/stream?id=' + encodeURIComponent(s.id), source: 'Servidor yt-dlp' });
         if (!this._urls.length) { $('#ms').textContent = 'Não deu pra tocar essa faixa'; this.setPlayIcon(); this.playViaYouTube(s.id); return; }
         this._urlIdx = 0;
         Api.lastSource = this._urls[0].source;
@@ -235,6 +242,12 @@ const Player = {
         A.src = this._urls[0].url;
         this.armLoadTimer();
         try { await A.play(); } catch (e) { /* onerror / tryNextUrl cuida */ }
+        // Completa a lista de reservas em segundo plano, sem atrapalhar a tentativa atual
+        Api.audioUrls(s.id).then(list => {
+            if (token !== this._token || this.Q[this.I] !== s) return;
+            const seen = new Set(this._urls.map(u => u.url));
+            list.forEach(u => { if (!seen.has(u.url)) this._urls.push(u); });
+        }).catch(() => {});
         const nxt = this.Q[this.I + 1] || (this.repeat === 1 ? this.Q[0] : null);
         if (nxt && navigator.onLine) Api.audioUrls(nxt.id);
     },

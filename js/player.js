@@ -22,9 +22,10 @@ const Player = {
     init: function() {
         const A = this.A = $('#a');
         A.volume = 1;
-        A.onended = () => { if (A.src === this.SILENT) return; this.step(1, true); }; // o áudio silencioso de desbloqueio não pode avançar a faixa
+        A.onended = () => { if (A.src === this.SILENT) return; if (A.currentTime > 1 && A.duration && A.currentTime >= A.duration - 1) this.step(1, true); else this.tryNextUrl(); }; // 'ended' com 0s tocados = fonte vazia, tenta outra fonte em vez de pular a música
         A.onplay = A.onpause = () => this.setPlayIcon();
         A.ontimeupdate = () => {
+            if (A.currentTime > 0) clearTimeout(this._loadTimer);
             if (this._ytMode) return;
             const v = A.duration ? A.currentTime / A.duration * 1000 : 0;
             const fsk = $('#fsk'); if (fsk) fsk.value = v;
@@ -33,7 +34,6 @@ const Player = {
             const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration);
         };
         A.onloadedmetadata = () => { clearTimeout(this._loadTimer); const ftt = $('#ftt'); if (ftt) ftt.textContent = this.fmt(A.duration); };
-        A.ontimeupdate = () => { if (A.currentTime > 0) clearTimeout(this._loadTimer); };
         A.onerror = () => {
             if (!A.src || A.src === this.SILENT || A.src.startsWith('blob:')) return;
             const code = A.error ? A.error.code : '?';

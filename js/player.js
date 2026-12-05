@@ -166,13 +166,13 @@ const Player = {
                                 } else if (e.data === YTState.PAUSED) { this._ytPlaying = false; this.setPlayIcon(); }
                                 else if (e.data === YTState.ENDED) this.step(1, true);
                             },
-                            onError: () => { this.debug('YouTube também falhou'); this.stopYT(); this.step(1); }
+                            onError: () => { this.debug('O YouTube não deixou tocar essa música aqui'); this.stopYT(); this.setPlayIcon(); UI.toast('O YouTube bloqueou essa música — tente a próxima'); }
                         }
                     });
                 } else {
                     this._yt.loadVideoById(id);
                 }
-            } catch (e) { this.debug('YouTube indisponível'); this.stopYT(); this.step(1); }
+            } catch (e) { this.debug('YouTube indisponível'); this.stopYT(); this.setPlayIcon(); UI.toast('O YouTube não deixou tocar essa música'); }
         };
         if (window.YT && window.YT.Player) { start(); return; }
         if (!document.querySelector('script[src*="iframe_api"]')) {

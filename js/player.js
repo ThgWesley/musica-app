@@ -126,7 +126,7 @@ const Player = {
                 this.debug('Fonte demorou demais — tentando outra…');
                 this.tryNextUrl();
             }
-        }, 12000);
+        }, 6000);
     },
 
     stopYT: function() {

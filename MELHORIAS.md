@@ -205,3 +205,17 @@ e podcasts — tudo isso precisaria de backend e catálogo próprio.
   <2s); servidor tenta 1 cliente só, 12s, e falha rápido em vez de
   travar o player por 60s. O Piped continua morto pra áudio
   (LOGIN_REQUIRED), fica só como reserva.
+
+## v11 — Não pula mais a música quando a fonte vem vazia + barra de progresso (05/12/2026, madrugada)
+- Reteste da v10 (02:18-02:33): v10 no ar nos dois lados, músicas
+  tocam via YouTube (uma com 2:45, outra 2:37), mas depois de anúncio
+  pré-roll de ~2 min; e a 1ª tentativa de "Sozinha no Quarto Escuro"
+  pulou pra faixa seguinte.
+- Causa do pulo: um stream vazio/bloqueado pode disparar `ended` com
+  0s tocados, e o player avançava a faixa. Agora `onended` só avança
+  se a música tocou até o fim; se acabou com 0s, tenta outra fonte.
+- Causa da barra congelada: `ontimeupdate` estava atribuído 2 vezes
+  e o 2º apagava o 1º (que atualiza barra e tempo). Juntados num só.
+- Nota: o teste no navegador da nuvem usa IP de datacenter (mesmo
+  problema do Render). No celular do Thiago, com IP residencial, o
+  Invidious direto tem chance bem maior de funcionar sem anúncio.
